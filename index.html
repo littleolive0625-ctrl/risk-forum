@@ -306,6 +306,16 @@ const fdt=f=>`<span class="tag fd">${f==='빈도'?'빈도 · 얼마나 자주':'
 const press=b=>{for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b)};
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
 const loadRec=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return[]}};
+/* 모두의 기록: 결과를 구글 설문지로 익명 제출 (응답은 연결된 구글 시트에 쌓임) */
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfatgDkH6EBP5UMGQXMV9gGvup7i7lcmQ2OBU1qSM2969yGIQ/formResponse';
+const ENTRY={mode:'entry.84300936',first:'entry.432846170',final:'entry.30235124',readOpp:'entry.1997891140',oppN:'entry.223025704',badges:'entry.965992977',gain:'entry.252601707',time:'entry.1499399259'}; /* 설문지 질문 순서대로 entry 번호 */
+function sendRec(r){
+ if(Object.values(ENTRY).some(x=>!x)||!window.fetch)return;
+ const v={mode:r.mode==='new'?'새 공론장':'일반 댓글창',first:L[r.first],final:L[r.final],readOpp:r.readOpp,oppN:r.oppN,
+  badges:r.mode==='new'?r.badges:'-',gain:r.mode==='new'?Number(r.gain).toFixed(1):'-',time:r.time};
+ const f=new URLSearchParams();for(const k in ENTRY)f.append(ENTRY[k],String(v[k]));
+ fetch(FORM,{method:'POST',mode:'no-cors',body:f}).then(()=>{S.sent='ok';if(S.scr==='result')render()},()=>{S.sent='fail';if(S.scr==='result')render()});
+}
 const saveRec=r=>{try{const a=loadRec();a.push(r);localStorage.setItem(RKEY,JSON.stringify(a))}catch(e){}};
 
 /* 공통 조각 */
@@ -316,8 +326,9 @@ const head=(title,line,k)=>`<div class="ttl"><h1>${title}</h1>${k?`<button class
  <p class="hint">${line}</p>${k?`<div class="qp" id="qp" hidden><b>줄이려는 편향 · ${WHY[k][0]}</b>${WHY[k].slice(1).map(p=>`<p>${p}</p>`).join('')}</div>`:''}`;
 const statBox=(x,user)=>{const f=v=>user?esc(v):ph(v);return `<div class="sbox"><span>언제</span> ${f(x.when)}<br><span>어디서</span> ${f(x.where)}<br><span>비교</span> ${f(x.cmp)}</div>`};
 function recList(){
+ const sent=S.scr==='result'?(S.sent==='ok'?'<p class="note">이 결과는 이름 없이 모두의 기록(구글 시트)으로도 보냈어요.</p>':S.sent==='fail'?'<p class="note">인터넷 연결 문제로 모두의 기록에는 보내지 못했어요. 이 기기 기록에는 남아 있어요.</p>':''):'';
  const rec=loadRec();
- return `<section class="recs"><h2>테스트 기록 <span class="note">이 기기 · ${rec.length}건</span></h2>
+ return `<section class="recs"><h2>테스트 기록 <span class="note">이 기기 · ${rec.length}건</span></h2>${sent}
  ${rec.length?`<ul class="rec">${rec.slice().reverse().map(r=>`<li><b>${r.mode==='new'?'새 공론장':'일반 댓글창'}</b><span>${L[r.first]} → ${L[r.final]}</span><span>${esc(r.oppLabel)} ${r.readOpp}/${r.oppN}</span><i>${esc(r.time)}</i></li>`).join('')}</ul>
  <div class="two"><button class="ghost" data-a="copyrec">기록 복사</button><button class="ghost" data-a="clrrec">기록 지우기</button></div>`
  :'<p class="hint">아직 기록이 없어요. 한 판을 끝내면 이 브라우저에 쌓여요.</p>'}</section>`;
@@ -495,8 +506,9 @@ document.addEventListener('click',e=>{
   S.final=S.fin;
   if(!S.saved){S.saved=true;const d=new Date();
    if(S.mode==='new'){S.temp=Math.round((loadT()+gainSum())*10)/10;saveT(S.temp)}
-   saveRec({mode:S.mode,first:S.first,final:S.final,readOpp:readOpp(),oppN:oppN(),oppLabel:oppWord(),badges:S.sums.length+(changed()?1:0),gain:S.mode==='new'?gainSum():'',
-    time:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`})}
+   const rec={mode:S.mode,first:S.first,final:S.final,readOpp:readOpp(),oppN:oppN(),oppLabel:oppWord(),badges:S.sums.length+(changed()?1:0),gain:S.mode==='new'?gainSum():'',
+    time:`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+   saveRec(rec);sendRec(rec)}
   go('result');if(S.mode==='new')toast(`토론 온도 +${gainSum().toFixed(1)}° 올랐어요`);return;
  case 'copyrec':{const rec=loadRec();
   const txt=['모드\t처음 입장\t나중 입장\t읽은 반대 의견\t전체\t배지\t오른 온도\t시간',...rec.map(r=>[r.mode==='new'?'새 공론장':'일반 댓글창',L[r.first],L[r.final],r.readOpp,r.oppN,r.mode==='new'?r.badges:'-',r.mode==='new'&&r.gain!==undefined?'+'+r.gain+'°':'-',r.time].join('\t'))].join('\n');
