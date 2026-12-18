@@ -163,6 +163,22 @@ svg.i{width:13px;height:13px;fill:currentColor;flex:none}
 .temp p{margin:0;font-size:13px;color:var(--mute)}
 .ptab small{display:block;font-size:13px;color:var(--mute)}
 .ptab li.t{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;font-size:16px}
+.all h3{font-size:16px;margin:22px 0 8px}
+.cmp{margin-bottom:16px}
+.cmp .q{font-size:15px;font-weight:700;margin-bottom:6px}
+.cmp .r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px;margin-bottom:4px}
+.cmp .r .tr{height:14px;border-radius:99px;background:var(--soft);overflow:hidden}
+.cmp .r i{display:block;height:100%;border-radius:99px;background:var(--main)}
+.cmp .r.p i{background:var(--mute)}
+.cmp .r b{text-align:right}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.cnt div{border-radius:14px;background:var(--soft);padding:12px 14px}
+.cnt small{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.cnt b{font-size:28px;line-height:1.2}
+.trn{list-style:none;margin:0;padding:0;font-size:14px}
+.trn li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.trn li span{color:var(--mute)}
+.linkb{display:block;text-align:center;margin-top:26px;font-size:14px;color:var(--mute);min-height:44px;line-height:44px;border:0;background:none;width:100%;text-decoration:underline}
 .goal{margin-top:16px;padding:14px 16px;border-radius:16px;background:var(--soft);font-weight:700;line-height:1.45}
 
 /* 일반 댓글창 */
@@ -335,6 +351,54 @@ function recList(){
 }
 
 /* ===== 홈 ===== */
+/* ===== 모두의 기록 (진행자용) ===== */
+const SHEET='https://docs.google.com/spreadsheets/d/e/2PACX-1vQSeFztRacdwDvO7VpYeKWVYPX34097uBGvP5UfNqBlLWM0OQ7cDMGyrhuimI4SXiD5h3CtBUdn3Fp0';
+const CSV=SHEET+'/pub?gid=718788265&single=true&output=csv';
+let ALL={st:'idle',rows:[]};
+function parseCSV(t){const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+function toRecs(rows){
+ if(!rows.length)return[];
+ const h=rows[0].map(x=>x.trim()),names=['모드','처음 입장','나중 입장','읽은 반대 의견 수','전체 반대 의견 수','배지 수','오른 온도','시간'];
+ const idx=names.map((n,k)=>{const j=h.indexOf(n);return j>=0?j:k+1});
+ return rows.slice(1).map(r=>{const g=k=>(r[idx[k]]||'').trim();
+  return {mode:g(0),first:g(1),final:g(2),read:parseFloat(g(3)),total:parseFloat(g(4)),badges:parseFloat(g(5)),gain:parseFloat(g(6)),time:g(7)}})
+  .filter(r=>r.mode==='새 공론장'||r.mode==='일반 댓글창');
+}
+function loadAll(){
+ ALL={st:'load',rows:[]};render();
+ fetch(CSV+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()})
+  .then(t=>{ALL={st:'ok',rows:toRecs(parseCSV(t))};if(S.scr==='all')render()},()=>{ALL={st:'fail',rows:[]};if(S.scr==='all')render()});
+}
+function vAll(){
+ const top=head('모두의 기록','구글 시트에 모인 결과예요. 시트에는 최대 5분쯤 늦게 반영돼요.','')+
+  `<div class="two"><button class="ghost" data-a="reload">새로 불러오기</button><a class="ghost" style="display:grid;place-items:center;text-decoration:none;color:inherit" href="${SHEET}/pubhtml" target="_blank" rel="noopener">시트 원본 보기</a></div>`;
+ if(ALL.st==='load'||ALL.st==='idle')return top+'<p class="hint" style="margin-top:16px">불러오는 중…</p>';
+ if(ALL.st==='fail')return top+'<p class="hint" style="margin-top:16px">기록을 불러오지 못했어요. 인터넷 연결을 확인하거나 ‘시트 원본 보기’로 확인해 주세요.</p>';
+ const R=ALL.rows,M=[['새 공론장','n'],['일반 댓글창','p']];
+ if(!R.length)return top+'<p class="hint" style="margin-top:16px">아직 모인 기록이 없어요. 테스트를 한 판 마치면 여기에 나타나요.</p>';
+ const by=m=>R.filter(r=>r.mode===m);
+ const avg=(a,f)=>{const v=a.map(f).filter(x=>!isNaN(x));return v.length?v.reduce((x,y)=>x+y,0)/v.length:NaN};
+ const chg=a=>a.length?a.filter(r=>r.first!==r.final).length/a.length*100:NaN;
+ const rd=a=>avg(a,r=>r.total?r.read/r.total*100:NaN);
+ const pct=x=>isNaN(x)?'-':Math.round(x)+'%';
+ const bars=(q,f)=>`<div class="cmp"><div class="q">${q}</div>${M.map(([m,c])=>{const v=f(by(m));return `<div class="r ${c}"><span>${m}</span><div class="tr"><i style="width:${isNaN(v)?0:Math.max(2,Math.min(100,v))}%"></i></div><b>${pct(v)}</b></div>`}).join('')}</div>`;
+ const trans=a=>{const t={};a.forEach(r=>{const k=`${r.first} → ${r.final}`;t[k]=(t[k]||0)+1});return Object.entries(t).sort((x,y)=>y[1]-x[1])};
+ const nn=by('새 공론장');
+ return top+`<section class="all">
+ <div class="cnt">${M.map(([m])=>`<div><small>${m}</small><b>${by(m).length}명</b></div>`).join('')}</div>
+ <h3>두 모드 비교</h3>
+ ${bars('입장이 바뀐 사람의 비율',chg)}
+ ${bars('반대 의견을 읽은 비율 (평균)',rd)}
+ ${nn.length?`<p class="note">새 공론장 평균: 경청·판단 수정 배지 ${avg(nn,r=>r.badges).toFixed(1)}개, 오른 토론 온도 ${avg(nn,r=>r.gain).toFixed(1)}°</p>`:''}
+ ${M.map(([m])=>{const t=trans(by(m));return t.length?`<h3>${m} · 입장 변화</h3><ul class="trn">${t.map(([k,v])=>`<li>${esc(k)}<span>${v}명</span></li>`).join('')}</ul>`:''}).join('')}
+ <p class="note" style="margin-top:16px">참가자 수가 적으면 비율이 크게 흔들려요. 발표할 때는 인원 수를 함께 보여 주세요.</p>
+ </section>`;
+}
+
 function vHome(){
  return `<section class="home"><h1>위험 소통 공론장</h1>
   <p>불안한 위험 이슈를, 생각의 치우침을 줄이며 이야기하는 토론장 프로토타입</p>
@@ -345,7 +409,8 @@ function vHome(){
  </div>
  <p class="note">테스트할 때는 한 사람이 한 모드만 해보고, 아래 기록으로 두 모드를 비교해 보세요.</p>
  ${tempBox(loadT(),true)}
- ${recList()}`;
+ ${recList()}
+ <button class="linkb" data-a="all">진행자용 · 모두의 기록 보기 (테스트 전 참가자에게는 보여 주지 마세요)</button>`;
 }
 
 /* ===== 일반 댓글창 ===== */
@@ -460,7 +525,7 @@ function vResult(){
  <div class="btns"><button class="primary" data-a="gohome">처음 화면으로</button></div>`;
 }
 
-const V={home:vHome,plain:vPlain,s1:vS1,s2:vS2,round:vRound,final:vFinal,result:vResult};
+const V={all:vAll,home:vHome,plain:vPlain,s1:vS1,s2:vS2,round:vRound,final:vFinal,result:vResult};
 const render=top=>{$('view').innerHTML=V[S.scr]();if(top)scrollTo(0,0)};
 const go=scr=>{S.scr=scr;render(true)};
 const upd=()=>{const set=(id,v)=>{const b=$(id);if(b)b.disabled=!v};set('b-s1',ok1());set('b-s2',ok2());set('b-q',qOk())};
@@ -478,9 +543,11 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'home':
   if(S.scr==='home')return;
-  if(S.scr==='result'||arm){arm=false;hdr();S=fresh();go('home');return}
+  if(S.scr==='result'||S.scr==='all'||arm){arm=false;hdr();S=fresh();go('home');return}
   arm=true;hdr();clearTimeout(armT);armT=setTimeout(()=>{arm=false;hdr()},3000);return;
  case 'gohome':S=fresh();go('home');return;
+ case 'all':S=fresh();S.scr='all';loadAll();scrollTo(0,0);return;
+ case 'reload':loadAll();return;
  case 'start':S=fresh();S.mode=b.dataset.m;go('s1');return;
  case 'go':go(v);return;
  case 'qt':{const p=$('qp'),o=p.hidden;p.hidden=!o;b.setAttribute('aria-expanded',o);return}
