@@ -189,7 +189,6 @@ svg.i{width:13px;height:13px;fill:currentColor;flex:none}
 .trn{list-style:none;margin:0;padding:0;font-size:14px}
 .trn li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .trn li span{color:var(--mute)}
-.linkb{display:block;text-align:center;margin-top:26px;font-size:14px;color:var(--mute);min-height:44px;line-height:44px;border:0;background:none;width:100%;text-decoration:underline}
 .goal{margin-top:16px;padding:14px 16px;border-radius:16px;background:var(--soft);font-weight:700;line-height:1.45}
 
 /* 일반 댓글창 */
@@ -352,10 +351,10 @@ const steps=i=>`<ol class="steps" aria-label="진행 단계">${STEPS.map((s,k)=>
 const head=(title,line,k)=>`<div class="ttl"><h1>${title}</h1>${k?`<button class="qb" data-a="qt" aria-expanded="false" aria-controls="qp" aria-label="이 규칙은 왜 있나요?">?</button>`:''}</div>
  <p class="hint">${line}</p>${k?`<div class="qp" id="qp" hidden><b>줄이려는 편향 · ${WHY[k][0]}</b>${WHY[k].slice(1).map(p=>`<p>${p}</p>`).join('')}</div>`:''}`;
 const statBox=(x,user)=>{const f=v=>user?esc(v):ph(v);return `<div class="sbox"><span>언제</span> ${f(x.when)}<br><span>어디서</span> ${f(x.where)}<br><span>비교</span> ${f(x.cmp)}</div>`};
+function sentNote(){return S.sent==='ok'?'<p class="note" style="margin-top:16px">이 결과는 이름 없이 저장됐어요.</p>':S.sent==='fail'?'<p class="note" style="margin-top:16px">인터넷 연결 문제로 공용 기록에는 보내지 못했어요. 이 기기에는 저장됐어요.</p>':'<p class="note" style="margin-top:16px">이 결과는 이름 없이 저장돼요.</p>'}
 function recList(){
- const sent=S.scr==='result'?(S.sent==='ok'?'<p class="note">이 결과는 이름 없이 모두의 기록(구글 시트)으로도 보냈어요.</p>':S.sent==='fail'?'<p class="note">인터넷 연결 문제로 모두의 기록에는 보내지 못했어요. 이 기기 기록에는 남아 있어요.</p>':''):'';
  const rec=loadRec();
- return `<section class="recs"><h2>테스트 기록 <span class="note">이 기기 · ${rec.length}건</span></h2>${sent}
+ return `<section class="recs"><h2>이 기기의 기록 <span class="note">${rec.length}건</span></h2>
  ${rec.length?`<ul class="rec">${rec.slice().reverse().map(r=>`<li><b>${r.mode==='new'?'새 공론장':'일반 댓글창'}</b><span>${L[r.first]} → ${L[r.final]}</span><span>${esc(r.oppLabel)} ${r.readOpp}/${r.oppN}</span><i>${esc(r.time)}</i></li>`).join('')}</ul>
  <div class="two"><button class="ghost" data-a="copyrec">기록 복사</button><button class="ghost" data-a="clrrec">기록 지우기</button></div>`
  :'<p class="hint">아직 기록이 없어요. 한 판을 끝내면 이 브라우저에 쌓여요.</p>'}</section>`;
@@ -388,10 +387,10 @@ function loadAll(){
 function vAll(){
  const top=head('모두의 기록','구글 시트에 모인 결과예요. 시트에는 최대 5분쯤 늦게 반영돼요.','')+
   `<div class="two"><button class="ghost" data-a="reload">새로 불러오기</button><a class="ghost" style="display:grid;place-items:center;text-decoration:none;color:inherit" href="${SHEET}/pubhtml" target="_blank" rel="noopener">시트 원본 보기</a></div>`;
- if(ALL.st==='load'||ALL.st==='idle')return top+'<p class="hint" style="margin-top:16px">불러오는 중…</p>';
- if(ALL.st==='fail')return top+'<p class="hint" style="margin-top:16px">기록을 불러오지 못했어요. 인터넷 연결을 확인하거나 ‘시트 원본 보기’로 확인해 주세요.</p>';
+ if(ALL.st==='load'||ALL.st==='idle')return top+'<p class="hint" style="margin-top:16px">불러오는 중…</p>'+recList();
+ if(ALL.st==='fail')return top+'<p class="hint" style="margin-top:16px">기록을 불러오지 못했어요. 인터넷 연결을 확인하거나 ‘시트 원본 보기’로 확인해 주세요.</p>'+recList();
  const R=ALL.rows,M=[['새 공론장','n'],['일반 댓글창','p']];
- if(!R.length)return top+'<p class="hint" style="margin-top:16px">아직 모인 기록이 없어요. 테스트를 한 판 마치면 여기에 나타나요.</p>';
+ if(!R.length)return top+'<p class="hint" style="margin-top:16px">아직 모인 기록이 없어요. 테스트를 한 판 마치면 여기에 나타나요.</p>'+recList();
  const by=m=>R.filter(r=>r.mode===m);
  const avg=(a,f)=>{const v=a.map(f).filter(x=>!isNaN(x));return v.length?v.reduce((x,y)=>x+y,0)/v.length:NaN};
  const chg=a=>a.length?a.filter(r=>r.first!==r.final).length/a.length*100:NaN;
@@ -408,7 +407,7 @@ function vAll(){
  ${nn.length?`<p class="note">새 공론장 평균: 경청·판단 수정 배지 ${avg(nn,r=>r.badges).toFixed(1)}개, 오른 토론 온도 ${avg(nn,r=>r.gain).toFixed(1)}°</p>`:''}
  ${M.map(([m])=>{const t=trans(by(m));return t.length?`<h3>${m} · 입장 변화</h3><ul class="trn">${t.map(([k,v])=>`<li>${esc(k)}<span>${v}명</span></li>`).join('')}</ul>`:''}).join('')}
  <p class="note" style="margin-top:16px">참가자 수가 적으면 비율이 크게 흔들려요. 발표할 때는 인원 수를 함께 보여 주세요.</p>
- </section>`;
+ </section>${recList()}`;
 }
 
 function vHome(){
@@ -422,10 +421,8 @@ function vHome(){
   <button class="mode new" data-a="start" data-m="new"><b>새 공론장</b><span>내 입장 → 내 의견 → 3라운드 토론 → 결과</span></button>
   <button class="mode" data-a="start" data-m="plain"><b>일반 댓글창</b><span>같은 의견을 공감순으로 보는 흔한 댓글창 (비교용)</span></button>
  </div>
- <p class="note">테스트할 때는 한 사람이 한 모드만 해보고, 아래 기록으로 두 모드를 비교해 보세요.</p>
- ${tempBox(loadT(),true)}
- ${recList()}
- <button class="linkb" data-a="all">진행자용 · 모두의 기록 보기 (테스트 전 참가자에게는 보여 주지 마세요)</button>`;
+ <p class="note">한 사람은 한 모드만 해 주세요.</p>
+ ${tempBox(loadT(),true)}`;
 }
 
 /* ===== 일반 댓글창 ===== */
@@ -550,7 +547,7 @@ function vResult(){
   <li class="t"><span>이번 토론</span><b>+${gainSum().toFixed(1)}°</b></li></ul>
  <p class="note">토론 온도는 입장을 바꿨는지와 상관없이 올라가요. 글 길이, 받은 공감 수, 빨리 쓰기로는 오르지 않아요. 길게·많이·빨리 쓰거나 공감을 받으려는 경쟁이 되면 근거보다 목소리 큰 의견이 이기기 때문이에요.</p>
  <div class="goal">상대를 이기는 게 아니라, 양쪽이 함께 동의할 수 있는 지점을 찾는 것</div>`:''}
- ${recList()}
+ ${sentNote()}
  <div class="btns"><button class="primary" data-a="gohome">처음 화면으로</button></div>`;
 }
 
@@ -572,11 +569,10 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'home':
   if(S.scr==='home')return;
-  if(S.scr==='result'||S.scr==='all'||arm){arm=false;hdr();S=fresh();go('home');return}
+  if(S.scr==='result'||S.scr==='all'||arm){arm=false;hdr();clearHash();S=fresh();go('home');return}
   arm=true;hdr();clearTimeout(armT);armT=setTimeout(()=>{arm=false;hdr()},3000);return;
- case 'gohome':S=fresh();go('home');return;
- case 'all':S=fresh();S.scr='all';loadAll();scrollTo(0,0);return;
- case 'reload':loadAll();return;
+ case 'gohome':clearHash();S=fresh();go('home');return;
+  case 'reload':loadAll();return;
  case 'soon':toast('곧 열릴 주제예요');return;
  case 'start':S=fresh();S.mode=b.dataset.m;go('s1');return;
  case 'go':go(v);return;
@@ -627,7 +623,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('acc').hidden
 $('acc').addEventListener('click',e=>{if(e.target===$('acc'))closeAcc()});
 
 window.claude?.hot?.snapshot?.(()=>S);
-const boot=d=>{if(d&&d.scr&&V[d.scr]&&d.d)S=Object.assign(fresh(),d);render()};
+/* 진행자용 화면: 주소 끝에 #records 를 붙였을 때만 열림 (화면 어디에도 링크 없음) */
+function clearHash(){if(location.hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}}
+function route(){if(location.hash==='#records'){S=fresh();S.scr='all';loadAll();scrollTo(0,0);return true}return false}
+addEventListener('hashchange',()=>{if(!route()&&S.scr==='all'){S=fresh();go('home')}});
+const boot=d=>{if(route())return;if(d&&d.scr&&V[d.scr]&&d.d&&d.scr!=='all')S=Object.assign(fresh(),d);render()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
