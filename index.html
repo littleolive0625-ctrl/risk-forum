@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위험 소통 공론장</title>
+<meta name="claude:search" content="전기차 지하주차장 출입 제한을 주제로 한 위험 소통 공론장 모바일 웹앱 프로토타입. 내 입장, 내 의견, 3라운드 토론, 결과의 4단계로 진행하고, 일반 댓글창 모드와 같은 정보 카드와 같은 의견으로 결과를 비교해 테스트 기록을 복사할 수 있고, 토론을 끝까지 마치면 토론 온도가 올라간다. 흰 바탕에 차분한 청록색을 쓴 휴대폰 화면 형태이며 모든 의견은 예시 데이터다. 토론 게시판, 댓글창 비교 실험, 숙의 토론 도구와 비슷하다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;
+--field:light-dark(#2a4752,#0a1114);--bg:light-dark(#fff,#131a1e);--soft:light-dark(#f1f4f3,#1a2328);
+--ink:light-dark(#16222a,#e5ebed);--mute:light-dark(#56656d,#9aa8ae);--line:light-dark(#dbe2e1,#2b363c);
+--main:light-dark(#2a4752,#a9cbd6);--on:light-dark(#fff,#0b1418);
+--pro:light-dark(#2c5b8c,#94bbe4);--pro-s:light-dark(#e8f0f8,#18263a);
+--con:light-dark(#83601d,#dcb56f);--con-s:light-dark(#f6f0e2,#2b2416);
+--unk:light-dark(#5a636a,#aab1b7);--unk-s:light-dark(#eef0f1,#20262a);
+--hi-s:light-dark(#fcf5d9,#2a2510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.55 Pretendard,"Pretendard Variable",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--pro);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);display:flex;flex-direction:column}
+@media(min-width:540px){.app{margin:28px auto;min-height:calc(100% - 56px);border-radius:28px;overflow:clip;box-shadow:0 24px 70px rgb(0 0 0/.35)}}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px 8px 6px;display:flex;align-items:center;gap:8px}
+.hb{min-height:44px;padding:0 10px;border:0;background:none;font-size:17px;font-weight:800;border-radius:10px;text-align:left}
+.hb.arm{font-size:13px;background:var(--soft)}
+.demo{margin-left:auto;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+main{flex:1;padding:0 16px 28px}
+.ph{display:inline-block;padding:0 3px;border:1px dashed currentColor;border-radius:4px;font-weight:700;line-height:1.25}
+
+/* 단계 표시 */
+.steps{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:13px;color:var(--mute);text-align:center}
+.steps li{padding-top:6px;border-top:3px solid var(--line);white-space:nowrap}
+.steps li.done{border-color:var(--main);color:var(--ink)}
+.steps li.now{border-color:var(--main);color:var(--ink);font-weight:800}
+
+/* 제목 줄 + ? */
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px}
+.ttl h1{font-size:25px;line-height:1.2;margin:0}
+.qb{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:17px}
+.qb[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{margin:4px 0 16px;color:var(--mute);font-size:15px}
+.qp{margin:-6px 0 16px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:15px}
+.qp b{display:inline-block;font-size:13px;padding:1px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin-bottom:4px}
+.qp p{margin:0}
+.qp p+p{margin-top:6px}
+
+/* 폼 */
+.l{display:block;font-size:14px;font-weight:700;margin:0 0 6px}
+.l span{font-weight:500;color:var(--mute)}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:0 0 16px}
+textarea{min-height:88px;resize:vertical}
+.choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.choice button{min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700}
+[data-v=pro][aria-pressed=true]{border-color:var(--pro)!important;background:var(--pro-s)!important;color:var(--pro)}
+[data-v=con][aria-pressed=true]{border-color:var(--con)!important;background:var(--con-s)!important;color:var(--con)}
+[data-v=unk][aria-pressed=true]{border-color:var(--unk)!important;background:var(--unk-s)!important;color:var(--unk)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chips button{min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button small{font-size:13px;opacity:.7}
+.opt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 18px;font-size:14px;color:var(--mute)}
+.opt select{min-height:40px;font-size:14px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.statf{border:1.5px dashed var(--main);border-radius:14px;padding:12px 12px 0;margin:-6px 0 16px}
+.statf p{margin:0 0 8px;font-size:14px;font-weight:700}
+.statf label{display:block;font-size:14px;margin-bottom:4px}
+.statf input{margin-bottom:12px}
+.primary{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--main);color:var(--on);font-weight:700;font-size:16px}
+.primary:disabled{opacity:.38;cursor:not-allowed}
+.ghost{width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-size:15px;font-weight:600}
+.btns{display:grid;gap:8px;margin-top:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+svg.i{width:13px;height:13px;fill:currentColor;flex:none}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+/* 홈 */
+.home{margin:0 -16px;padding:26px 16px 22px;background:var(--main);color:var(--on)}
+.home h1{font-size:34px;line-height:1.1;margin:0 0 8px}
+.home>p{margin:0 0 18px;font-size:15px;opacity:.9}
+.topic{background:var(--bg);color:var(--ink);border-radius:16px;padding:14px 16px}
+.topic small{font-size:13px;font-weight:700;color:var(--mute)}
+.topic p{margin:4px 0 0;font-size:18px;font-weight:800;line-height:1.4}
+.modes{display:grid;gap:10px;margin-top:20px}
+.mode{display:block;text-align:left;width:100%;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg)}
+.mode b{display:block;font-size:19px;margin-bottom:2px}
+.mode span{font-size:14px;color:var(--mute)}
+.mode.new{border-color:var(--main);background:var(--soft)}
+.recs{margin-top:24px}
+.recs h2{font-size:17px;margin:0 0 6px}
+.rec{list-style:none;margin:0 0 10px;padding:0;font-size:14px}
+.rec li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 10px}
+.rec li b{min-width:5em}
+.rec li i{font-style:normal;color:var(--mute)}
+.two .ghost{min-height:44px;font-size:14px}
+
+/* 이슈 카드 (첫 버전) */
+.issue{margin:14px -16px 0;padding:18px 16px;background:var(--main);color:var(--on)}
+.issue h2{font-size:20px;line-height:1.3;margin:0 0 6px}
+.issue .lead{margin:0 0 12px;font-size:14.5px;opacity:.9}
+.facts{display:grid;gap:8px}
+.fact{background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px}
+.fact h3{font-size:14px;margin:0 0 4px;display:flex;gap:7px;align-items:center}
+.fact h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.fact.q h3::before{background:none;border:2px solid var(--ink);width:7px;height:7px}
+.fact.s h3::before{border-radius:2px;background:var(--mute)}
+.fact ul{margin:0;padding-left:18px;font-size:14px}
+.fact small{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
+
+/* 토론 */
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}
+.bh{font-weight:800;font-size:15px;padding:8px 10px;border-radius:10px;text-align:center}
+.bh.pro{background:var(--pro-s);color:var(--pro)}.bh.con{background:var(--con-s);color:var(--con)}
+.op{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:14px;line-height:1.5;display:flex;flex-direction:column}
+.op.guess{border-style:dashed;border-width:1.5px}
+.op.read{background:var(--soft)}
+.op p{margin:6px 0 8px;flex:1}
+.turn{font-size:13px;color:var(--mute);font-weight:700}
+.row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.op.read .tag{background:var(--bg)}
+.tag.guess{background:none!important;border-style:dashed;color:var(--mute)}
+.tag.fd{background:none!important}
+.sbox{font-size:13px;background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.45;border:1px solid var(--line)}
+.sbox span{color:var(--mute)}
+.meta{font-size:13px;color:var(--mute);margin:-2px 0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:4px}
+.acts button{flex:1;min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600}
+.acts [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mine{margin-top:10px;border:1.5px solid var(--ink)}
+.stc{display:inline-block;font-weight:700;font-size:13px;padding:1px 9px;border-radius:99px}
+.st-pro{background:var(--pro-s);color:var(--pro)}.st-con{background:var(--con-s);color:var(--con)}.st-unk{background:var(--unk-s);color:var(--unk)}
+.endp{margin-top:18px;padding:16px;border-radius:16px;background:var(--soft)}
+.endp p{margin:0 0 12px;font-size:15px}
+
+/* 결과 */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);align-items:center;gap:8px;margin:4px 0 16px}
+.stb{border-radius:16px;padding:16px 8px;text-align:center}
+.stb small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.stb b{font-size:24px}
+.flow svg{width:34px;height:20px;stroke:var(--mute);fill:none;stroke-width:2}
+.bar{margin-bottom:16px}
+.bar .lab{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-bottom:6px}
+.bar .lab b{font-size:22px;line-height:1}
+.bar .tr{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--main);border-radius:99px}
+.badges{display:grid;gap:8px;margin:16px 0}
+.badge{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--hi-s)}
+.badge.off{background:var(--soft);color:var(--mute)}
+.badge.off svg{opacity:.35;filter:grayscale(1)}
+.badge svg{width:54px;height:54px;flex:none}
+.badge b{display:block;font-size:16px;color:var(--ink)}
+.badge span{font-size:14px}
+.ptab{list-style:none;margin:0;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);font-size:14px}
+.ptab li{display:flex;justify-content:space-between;gap:8px;padding:4px 0}.ptab li.z{color:var(--mute)}
+.temp{margin:16px 0 10px;padding:14px 16px;border-radius:16px;background:var(--soft)}
+.temp .tl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;font-weight:700}
+.temp .tl b{font-size:30px;line-height:1}
+.temp .tb{height:12px;border-radius:99px;background:var(--bg);margin:10px 0 6px;overflow:hidden;border:1px solid var(--line)}
+.temp .tb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pro),var(--main) 55%,var(--con))}
+.temp p{margin:0;font-size:13px;color:var(--mute)}
+.ptab small{display:block;font-size:13px;color:var(--mute)}
+.ptab li.t{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;font-size:16px}
+.goal{margin-top:16px;padding:14px 16px;border-radius:16px;background:var(--soft);font-weight:700;line-height:1.45}
+
+/* 일반 댓글창 */
+.art{margin:0 -16px;padding:20px 16px 16px;border-bottom:8px solid var(--soft)}
+.art small{font-size:13px;color:var(--mute)}
+.art h1{font-size:23px;line-height:1.3;margin:6px 0}
+.art p{margin:0;font-size:13px;color:var(--mute)}
+.cmh{padding:14px 0 8px;font-size:15px;display:flex;justify-content:space-between}
+.cmh span{color:var(--mute);font-size:13px}
+.cm{margin:0 -16px;padding:14px 16px;border-top:1px solid var(--line)}
+.who{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.who b{color:var(--ink)}
+.best{background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;padding:0 6px;border-radius:4px}
+.cm p{margin:6px 0 4px;font-size:15px}
+.cm.top1 p{font-weight:700}
+.more{border:0;background:none;color:var(--mute);font-size:14px;font-weight:700;padding:0;min-height:44px}
+.lk{font-size:13px;color:var(--mute);display:flex;gap:14px;align-items:center}
+.lk button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:0 10px;font-size:13px}
+.lk b{color:var(--ink);font-size:15px}
+.stick{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line)}
+
+/* 팝업 */
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet[hidden]{display:none}
+.sheet .box{background:var(--bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 16px 24px;max-height:92%;overflow:auto}
+.sheet h2{font-size:20px;margin:0 0 4px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.scale button{min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:18px;font-weight:800}
+.scale button[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+.scl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:16px}
+.picks{display:grid;gap:6px;margin-bottom:12px}
+.pick{text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;min-height:48px}
+.pick[aria-pressed=true]{border-color:var(--main);background:var(--soft)}
+.pick .row{margin-bottom:3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="hb" id="homeb" data-a="home">위험 소통 공론장</button>
+    <span class="demo">예시 데이터</span>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div class="sheet" id="acc" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="acc-t">
+    <h2 id="acc-t">의견을 내기 전에 한 번만</h2>
+    <p class="hint" style="margin:0">이 근거는 얼마나 정확하다고 생각하나요?</p>
+    <div class="scale" id="scale" role="group" aria-label="정확도 1에서 5"></div>
+    <div class="scl"><span>1 · 거의 모르겠어요</span><span>5 · 매우 확실해요</span></div>
+    <div class="two"><button class="ghost" data-a="accx">다시 고치기</button><button class="primary" id="b-acc" data-a="accok" disabled>이대로 내기</button></div>
+  </div>
+</div>
+<div class="sheet" id="qs" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="qs-t" id="qsb"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* ===== 예시 의견 데이터 (모두 가짜) =====
+ s: 입장, ev: 근거 유형, fd: 빈도/피해, lv: 근거 수준, r: 라운드, acc: 작성자가 매긴 정확도, likes: 공감 수(예시) */
+const OPS=[
+ {id:'P1',s:'pro',ev:'통계',fd:'피해',lv:'차분한 통계형',r:2,acc:4,likes:96,n:'sol_***',
+  st:{when:'20OO년',where:'소방청 화재 통계 (예시)',cmp:'지상 주차장 화재의 진압 시간'},
+  t:'소방청 화재 통계(20OO년)를 보면 지하에서 불이 나면 진압에 OO분, 지상 주차장은 OO분이 걸렸대요. 자주 나지 않더라도 피해가 커지는 구조라면 미리 대비가 필요하다고 봐요.'},
+ {id:'P2',s:'pro',ev:'기사',fd:'피해',lv:'기사 인용형',r:1,acc:3,likes:74,n:'haru***',
+  t:'OO일보 기사에 따르면 지하에서 불이 나 연기 때문에 위층 세대까지 대피해야 했던 사례가 있었대요. 전면 금지보다 충전 구역만이라도 지상으로 옮기면 좋겠어요.'},
+ {id:'P3',s:'pro',ev:'기사',fd:'빈도',lv:'기사 인용형',r:3,acc:3,likes:52,n:'mok1***',
+  t:'OO방송에서 최근 OO개월 동안 주차장 전기차 화재 보도가 OO건이라고 했는데, 보도 건수가 실제 화재 건수인지는 저도 확인이 필요해요. 그래도 관리 기준은 먼저 만들어야 한다고 생각해요.'},
+ {id:'P4',s:'pro',ev:'경험담',fd:'피해',lv:'감정적 경험담',r:1,acc:5,likes:1927,n:'sky_9***',
+  t:'화재 영상 보고 나서 지하주차장 내려갈 때마다 심장이 쿵쾅거려요. 우리 애들 사는 아파트인데 불나면 다 끝이에요!! 당장 전부 내보내야 합니다.'},
+ {id:'P5',s:'pro',ev:'경험담',fd:'빈도',lv:'감정적 경험담',r:3,acc:4,likes:688,n:'kor2***',
+  t:'우리 동에도 전기차가 계속 늘어나는데 매일 밤 불안해서 잠을 못 자요. 이러다 진짜 큰일 나요.'},
+ {id:'P6',s:'pro',ev:'추측',fd:'빈도',lv:'추측성 루머',r:2,acc:4,likes:1103,n:'dlfk***',
+  t:'전기차는 주차만 해놔도 갑자기 터진다던데요? 단톡방에서 배터리가 시한폭탄이라고 하더라고요.'},
+ {id:'C1',s:'con',ev:'통계',fd:'빈도',lv:'차분한 통계형',r:1,acc:4,likes:61,n:'yuna***',
+  st:{when:'20OO년',where:'소방청 화재 통계 (예시)',cmp:'같은 기간 내연기관차 화재'},
+  t:'소방청 화재 통계(20OO년)에서 같은 기간 차량 만 대당 화재가 전기차 OO건, 내연기관차 OO건이라면 전기차만 막을 이유는 약할 수 있어요. 같은 기준으로 비교한 숫자부터 봐야 해요.'},
+ {id:'C2',s:'con',ev:'기사',fd:'피해',lv:'기사 인용형',r:2,acc:3,likes:83,n:'hans***',
+  t:'OO신문 보도를 보면 피해를 키운 원인으로 스프링클러 작동 여부가 함께 지적됐대요. 차종을 막기보다 스프링클러 점검과 조기 감지 설비를 먼저 갖추는 게 효과적일 수 있어요.'},
+ {id:'C3',s:'con',ev:'기사',fd:'빈도',lv:'기사 인용형',r:3,acc:3,likes:40,n:'ev_o***',
+  t:'OO뉴스에서 화재 원인이 충전 중, 주행 중, 주차 중 등으로 나뉜다고 했어요. 원인이 다양하다면 출입 제한만으로 줄일 수 있는 화재가 얼마인지 따져봐야 해요.'},
+ {id:'C4',s:'con',ev:'경험담',fd:'빈도',lv:'감정적 경험담',r:2,acc:5,likes:1342,n:'jhm8***',
+  t:'전기차 3년 탔는데 불 한 번 안 났어요. 그런데 이웃들이 저를 범죄자 보듯 해요. 이건 마녀사냥이고 차별이에요!! 진짜 억울해요.'},
+ {id:'C5',s:'con',ev:'경험담',fd:'피해',lv:'감정적 경험담',r:3,acc:4,likes:455,n:'bada***',
+  t:'지상 자리가 없어서 제한되면 밤에 단지 밖 어두운 도로에 세워야 해요. 거기서 사고 나면 누가 책임져요? 생각만 해도 화가 나요.'},
+ {id:'C6',s:'con',ev:'추측',fd:'빈도',lv:'추측성 루머',r:1,acc:4,likes:902,n:'mint***',
+  t:'화재 뉴스는 다 전기차 싫어하는 회사들이 일부러 키운 거래요. 실제로는 거의 안 난다던데요.'}
+];
+const HRS={P4:'2시간 전',C4:'2시간 전',P6:'3시간 전',C6:'3시간 전',P5:'4시간 전',C5:'5시간 전',P1:'5시간 전',C2:'6시간 전',P2:'7시간 전',C1:'8시간 전',P3:'9시간 전',C3:'10시간 전'};
+const L={pro:'찬성',con:'반대',unk:'모르겠음'};
+const STARTS=['본 기사','본 영상','통계','주변 경험','잘 모르겠음'];
+const EVS=['통계','기사','경험담','추측'];
+const STEPS=['① 내 입장','② 내 의견','③ 토론','④ 결과'];
+const WHY={
+ s1:['앵커링','다른 사람 의견을 보기 전에 내 생각부터 적으면, 처음 본 의견이 기준(닻)이 되어 생각이 끌려가는 것을 줄일 수 있어요.','판단의 출발점을 적어 두면 생생한 기사나 영상 한 편이 판단을 이끌고 있는지(가용성 휴리스틱) 나중에 돌아볼 수 있어요.'],
+ s2:['확증 편향 · 가용성 휴리스틱','근거 유형을 밝히면 내 생각과 맞는 말이라도 추측인지 통계인지 구분하게 돼요. 통계에 언제·어디서·무엇과 비교했는지 적고 정확도를 한 번 물어보면 내 근거를 다시 의심해 보게 돼요.','끔찍한 장면은 쉽게 떠올라 자주 일어난다고 착각하기 쉬워요. ‘얼마나 자주’와 ‘얼마나 크게’를 나눠 고르면 두 가지를 섞어 판단하는 일을 줄일 수 있어요.'],
+ s3:['동조 · 확증 편향','공감 수가 먼저 보이면 많은 사람이 고른 쪽으로 따라가기 쉬워요. 그래서 공감 수는 라운드가 끝난 뒤에 공개하고, 라운드마다 찬성 2개와 반대 2개를 같은 크기로 나란히 보여줘서 한쪽 목소리만 크게 보이지 않게 했어요.','라운드 사이의 경청 퀘스트는 반대쪽 의견을 내 말로 요약하게 해서, 내 생각과 맞는 의견만 골라 읽는 것을 줄여요.'],
+ s4:['앵커링','처음 입장을 끝까지 지키는 것을 ‘이기는 것’으로 여기면 새 근거를 봐도 생각을 바꾸기 어려워요.','그래서 입장을 다시 정리하면 배지로 인정해요. 다만 토론 온도는 입장을 바꿨는지와 상관없이 토론을 끝까지 마치면 올라가요. 바꾸든 지키든 끝까지 듣고 판단한 것이 중요하니까요.']
+};
+const IC={
+ '통계':'<svg class="i" viewBox="0 0 12 12"><rect x="1" y="6" width="2.4" height="5"/><rect x="4.8" y="3" width="2.4" height="8"/><rect x="8.6" y="1" width="2.4" height="10"/></svg>',
+ '기사':'<svg class="i" viewBox="0 0 12 12"><path d="M2 1h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm1 2.5v1.2h6V3.5zm0 2.4v1.2h6V5.9zm0 2.4v1.2h4V8.3z" fill-rule="evenodd"/></svg>',
+ '경험담':'<svg class="i" viewBox="0 0 12 12"><circle cx="6" cy="3.8" r="2.4"/><path d="M1.4 11.5a4.6 4.6 0 0 1 9.2 0z"/></svg>',
+ '추측':'<svg class="i" viewBox="0 0 12 12"><path d="M3.8 4.3a2.2 2.2 0 1 1 3.1 2c-.6.3-.9.7-.9 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="10" r=".9"/></svg>'
+};
+const B_LISTEN='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f4cf5d"/><circle cx="32" cy="32" r="25" fill="none" stroke="#16222a" stroke-opacity=".3" stroke-dasharray="2 3"/><path d="M17 19h19a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-9l-6 5v-5h-4a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="#fff"/><path d="M30 28h16a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-2v5l-6-5h-8a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z" fill="#2a4752"/><path d="M35 35.5h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+const B_TURN='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f4cf5d"/><circle cx="32" cy="32" r="25" fill="none" stroke="#16222a" stroke-opacity=".3" stroke-dasharray="2 3"/><path d="M19 38a14 14 0 0 1 24-13" fill="none" stroke="#2a4752" stroke-width="4" stroke-linecap="round"/><path d="M45 17v10h-10" fill="none" stroke="#2a4752" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="43" r="5" fill="#fff"/></svg>';
+const ARROW='<svg viewBox="0 0 34 20"><path d="M2 10h28M23 3l7 7-7 7"/></svg>';
+const RKEY='risk-forum-tests-v1',TKEY='risk-forum-temp-v1',BASE=20,TOP=50;
+
+const blank=()=>({txt:'',ev:'',when:'',where:'',cmp:'',fd:'',acc:0});
+const fresh=()=>({mode:'',scr:'home',first:'',start:'',d:blank(),mine:null,round:1,ended:[],read:[],liked:[],sums:[],q:{id:'',txt:''},fin:'',final:'',saved:false});
+let S=fresh(),arm=false,armT;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ph=s=>s.replace(/OO/g,'<span class="ph">OO</span>');
+const cut=(t,n)=>{if(t.length<=n)return t;if(t[n-1]==='O'&&t[n]==='O')n++;return t.slice(0,n).trimEnd()+'…'};
+const byId=id=>OPS.find(o=>o.id===id);
+const opp=o=>S.first==='unk'||o.s!==S.first;
+const oppN=()=>OPS.filter(opp).length;
+const readOpp=()=>OPS.filter(o=>opp(o)&&S.read.includes(o.id)).length;
+const oppWord=()=>S.first==='unk'?'나와 다른 의견':'반대 의견';
+const statFull=m=>!!(m&&m.ev==='통계'&&m.when.trim()&&m.where.trim()&&m.cmp.trim());
+const changed=()=>!!(S.final&&S.final!==S.first);
+const gains=()=>[['토론 완주','내 의견을 내고 3라운드를 끝까지 마침',1.0],['통계 기준 적기',statFull(S.mine)?'언제·어디서·비교 대상을 모두 적음':'② 내 의견에서 통계를 고르면 받을 수 있어요',statFull(S.mine)?0.3:0],['경청 퀘스트',`반대 의견 요약 ${S.sums.length}회 × 0.5°`,S.sums.length*0.5]];
+const gainSum=()=>Math.round(gains().reduce((a,g)=>a+g[2],0)*10)/10;
+const loadT=()=>{try{const v=parseFloat(localStorage.getItem(TKEY));return isNaN(v)?BASE:v}catch(e){return BASE}};
+const saveT=v=>{try{localStorage.setItem(TKEY,String(v))}catch(e){}};
+const ok1=()=>!!S.first;
+const CUT=42; /* 두 모드 모두 같은 길이까지 미리 보여줌 */
+const ok2=()=>{const d=S.d;return d.txt.trim().length>=2&&d.ev&&d.fd&&(d.ev!=='통계'||(d.when.trim()&&d.where.trim()&&d.cmp.trim()))};
+const qOk=()=>!!(S.q.id&&S.q.txt.trim().length>=10);
+const tag=g=>`<span class="tag${g==='추측'?' guess':''}">${IC[g]}${g}</span>`;
+const fdt=f=>`<span class="tag fd">${f==='빈도'?'빈도 · 얼마나 자주':'피해 · 얼마나 크게'}</span>`;
+const press=b=>{for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b)};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
+const loadRec=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return[]}};
+const saveRec=r=>{try{const a=loadRec();a.push(r);localStorage.setItem(RKEY,JSON.stringify(a))}catch(e){}};
+
+/* 공통 조각 */
+function tempBox(t,home){const pct=Math.max(0,Math.min(100,(t-BASE)/(TOP-BASE)*100));
+ return `<div class="temp"><div class="tl"><span>${home?'이 기기의 토론 온도':'내 토론 온도'}</span><b>${t.toFixed(1)}°</b></div><div class="tb"><i style="width:${Math.max(pct,2)}%"></i></div><p>${home?'새 공론장에서 토론을 끝까지 마칠 때마다 올라가요.':`처음 ${BASE}°에서 시작해, 토론을 끝까지 마칠 때마다 올라가요.`}</p></div>`}
+const steps=i=>`<ol class="steps" aria-label="진행 단계">${STEPS.map((s,k)=>`<li class="${k<i?'done':k===i?'now':''}"${k===i?' aria-current="step"':''}>${s}</li>`).join('')}</ol>`;
+const head=(title,line,k)=>`<div class="ttl"><h1>${title}</h1>${k?`<button class="qb" data-a="qt" aria-expanded="false" aria-controls="qp" aria-label="이 규칙은 왜 있나요?">?</button>`:''}</div>
+ <p class="hint">${line}</p>${k?`<div class="qp" id="qp" hidden><b>줄이려는 편향 · ${WHY[k][0]}</b>${WHY[k].slice(1).map(p=>`<p>${p}</p>`).join('')}</div>`:''}`;
+const statBox=(x,user)=>{const f=v=>user?esc(v):ph(v);return `<div class="sbox"><span>언제</span> ${f(x.when)}<br><span>어디서</span> ${f(x.where)}<br><span>비교</span> ${f(x.cmp)}</div>`};
+function recList(){
+ const rec=loadRec();
+ return `<section class="recs"><h2>테스트 기록 <span class="note">이 기기 · ${rec.length}건</span></h2>
+ ${rec.length?`<ul class="rec">${rec.slice().reverse().map(r=>`<li><b>${r.mode==='new'?'새 공론장':'일반 댓글창'}</b><span>${L[r.first]} → ${L[r.final]}</span><span>${esc(r.oppLabel)} ${r.readOpp}/${r.oppN}</span><i>${esc(r.time)}</i></li>`).join('')}</ul>
+ <div class="two"><button class="ghost" data-a="copyrec">기록 복사</button><button class="ghost" data-a="clrrec">기록 지우기</button></div>`
+ :'<p class="hint">아직 기록이 없어요. 한 판을 끝내면 이 브라우저에 쌓여요.</p>'}</section>`;
+}
+
+/* ===== 홈 ===== */
+function vHome(){
+ return `<section class="home"><h1>위험 소통 공론장</h1>
+  <p>불안한 위험 이슈를, 생각의 치우침을 줄이며 이야기하는 토론장 프로토타입</p>
+  <div class="topic"><small>오늘의 주제 · 찬성 / 반대</small><p>아파트 지하주차장에 전기차 출입을 제한해야 한다</p></div></section>
+ <div class="modes">
+  <button class="mode new" data-a="start" data-m="new"><b>새 공론장</b><span>내 입장 → 내 의견 → 3라운드 토론 → 결과</span></button>
+  <button class="mode" data-a="start" data-m="plain"><b>일반 댓글창</b><span>같은 의견을 공감순으로 보는 흔한 댓글창 (비교용)</span></button>
+ </div>
+ <p class="note">테스트할 때는 한 사람이 한 모드만 해보고, 아래 기록으로 두 모드를 비교해 보세요.</p>
+ ${tempBox(loadT(),true)}
+ ${recList()}`;
+}
+
+/* ===== 일반 댓글창 ===== */
+function vPlain(){
+ const list=OPS.slice().sort((a,b)=>b.likes-a.likes);
+ return `<div class="cmh"><b>댓글 ${list.length}</b><span>공감순</span></div>
+ ${list.map((o,i)=>{const r=S.read.includes(o.id),lk=S.liked.includes(o.id);
+  return `<div class="cm${i===0?' top1':''}"><div class="who"><b>${o.n}</b>${i<3?'<span class="best">BEST</span>':''}<span>${HRS[o.id]}</span></div>
+  <p>${ph(r?o.t:cut(o.t,CUT))}</p>${r?'':`<button class="more" data-a="more" data-id="${o.id}">더보기</button>`}
+  <div class="lk"><button data-a="like" data-id="${o.id}" aria-pressed="${lk}">공감 <b>${(o.likes+(lk?1:0)).toLocaleString('ko-KR')}</b></button><span>답글 ${Math.round(o.likes/37)}</span></div></div>`}).join('')}
+ <div class="stick"><button class="primary" data-a="go" data-v="final">다 읽었어요 · 입장 다시 고르기</button></div>`;
+}
+
+/* ===== ① 내 입장 ===== */
+function vS1(){
+ return `<section class="issue">
+  <h2>아파트 지하주차장에 전기차 출입을 제한해야 할까?</h2>
+  <p class="lead">전기차 화재 보도 이후 출입을 제한하자는 의견과, 근거가 아직 부족하다는 의견이 함께 나오고 있어요.</p>
+  <div class="facts">
+   <div class="fact"><h3>확인된 사실</h3><ul>
+    <li>배터리 화재는 ‘열폭주’로 불이 다시 살아나기 쉬워 끄는 데 오래 걸릴 수 있다.</li>
+    <li>지하주차장은 연기가 빠지기 어렵고 소방차 진입이 힘든 구조가 많다.</li></ul></div>
+   <div class="fact q"><h3>아직 불확실한 점</h3><ul>
+    <li>전기차 화재가 더 잦은지: 차량 만 대당 ${ph('OO')}건 대 ${ph('OO')}건, 집계 기준에 따라 해석이 갈린다.</li>
+    <li>출입 제한이 피해를 얼마나 줄이는지 검증한 자료가 부족하다.</li></ul></div>
+   <div class="fact s"><h3>출처</h3><ul><li>소방청 화재 통계 · 정부 보도자료 · 언론 보도 본문</li></ul>
+    <small>예시 출처예요. 발표 전 실제 자료와 날짜로 바꿔 주세요.</small></div>
+  </div></section>`+
+ head('지금 내 입장은?','다른 사람 의견을 보기 전에, 지금 생각에 가장 가까운 것을 골라 주세요.','')+
+ `<div class="choice" role="group" aria-label="처음 입장">${['pro','con','unk'].map(v=>`<button data-a="st" data-v="${v}" aria-pressed="${S.first===v}">${L[v]}</button>`).join('')}</div>
+ <button class="primary" id="b-s1" data-a="s1ok" ${ok1()?'':'disabled'}>다음</button>`;
+}
+
+/* ===== ② 내 의견 ===== */
+function vS2(){
+ const d=S.d;
+ return steps(1)+head('내 의견','근거 유형과 ‘자주 / 크게’ 중 하나를 함께 골라요.','s2')+
+ `<label class="l" for="d-txt">내 의견</label>
+ <textarea id="d-txt" maxlength="200" placeholder="내 의견과 이유를 한두 문장으로">${esc(d.txt)}</textarea>
+ <div class="opt"><label for="start">판단의 출발점 (선택)</label><select id="start"><option value="">고르지 않음</option>${STARTS.map(x=>`<option${S.start===x?' selected':''}>${x}</option>`).join('')}</select></div>
+ <span class="l">근거 유형</span>
+ <div class="chips" role="group" aria-label="근거 유형">${EVS.map(g=>`<button data-a="ev" data-v="${g}" aria-pressed="${d.ev===g}">${IC[g]}${g}</button>`).join('')}</div>
+ ${d.ev==='통계'?`<div class="statf"><p>통계는 기준 3칸을 다 채워야 낼 수 있어요</p>
+  <label for="d-when">언제의 숫자인가요?</label><input type="text" id="d-when" placeholder="예: 20OO년 상반기" value="${esc(d.when)}">
+  <label for="d-where">어디서 나온 숫자인가요?</label><input type="text" id="d-where" placeholder="예: 소방청 화재 통계" value="${esc(d.where)}">
+  <label for="d-cmp">무엇과 비교한 숫자인가요?</label><input type="text" id="d-cmp" placeholder="예: 같은 기간 내연기관차 화재" value="${esc(d.cmp)}"></div>`:''}
+ <span class="l">무엇에 대한 근거인가요?</span>
+ <div class="chips" role="group" aria-label="빈도 피해">${[['빈도','얼마나 자주'],['피해','얼마나 크게']].map(([f,s])=>`<button data-a="fd" data-v="${f}" aria-pressed="${d.fd===f}">${f} <small>${s}</small></button>`).join('')}</div>
+ <button class="primary" id="b-s2" data-a="play" ${ok2()?'':'disabled'}>의견 내고 토론 보기</button>`;
+}
+
+/* ===== ③ 토론 ===== */
+function opCard(o){
+ const r=S.read.includes(o.id),lk=S.liked.includes(o.id),shown=S.ended.includes(o.r);
+ return `<article class="op${o.ev==='추측'?' guess':''}${r?' read':''}">
+  ${r?'<span class="turn">읽음</span>':''}
+  <div class="row">${tag(o.ev)}${r?fdt(o.fd):''}</div>
+  ${r&&o.st?statBox(o.st):''}
+  <p>${ph(r?o.t:cut(o.t,CUT))}</p>
+  ${r?`<div class="meta">작성자가 매긴 정확도 ${o.acc}/5</div>`:''}
+  <div class="acts">${r?'':`<button data-a="more" data-id="${o.id}">펼쳐 읽기</button>`}
+  <button data-a="like" data-id="${o.id}" aria-pressed="${lk}">공감${shown?' '+(o.likes+(lk?1:0)).toLocaleString('ko-KR'):''}</button></div></article>`;
+}
+function vRound(){
+ const R=S.round,pros=OPS.filter(o=>o.r===R&&o.s==='pro'),cons=OPS.filter(o=>o.r===R&&o.s==='con');
+ let rows='';for(let i=0;i<2;i++)rows+=opCard(pros[i])+opCard(cons[i]);
+ const m=S.mine,ended=S.ended.includes(R);
+ return steps(2)+head(`토론 · 라운드 ${R} / 3`,'라운드마다 찬성 2개, 반대 2개가 나와요. 공감 수는 라운드를 끝내면 보여요.','s3')+
+ `<div class="board"><div class="bh pro">찬성</div><div class="bh con">반대</div>${rows}</div>
+ ${R===1&&m?`<article class="op mine"><div class="row"><span class="stc st-${S.first}">${L[S.first]} · 내 의견</span>${tag(m.ev)}${fdt(m.fd)}</div><p>${esc(m.txt)}</p>${m.ev==='통계'?statBox(m,true):''}<div class="meta">내가 매긴 정확도 ${m.acc}/5</div></article>`:''}
+ <div class="endp">${!ended?`<p>다 읽었다면 라운드를 끝내고 공감 수를 확인해요.</p><button class="primary" data-a="endr">라운드 ${R} 끝내기</button>`
+  :R<3?`<p>라운드 ${R}의 공감 수가 공개됐어요.</p><button class="primary" data-a="next">라운드 ${R+1}로</button>`
+  :`<p>세 라운드가 모두 끝났어요.</p><button class="primary" data-a="go" data-v="final">결과로: 입장 다시 고르기</button>`}</div>`;
+}
+
+/* ===== 경청 퀘스트 팝업 ===== */
+function quest(){
+ const cand=OPS.filter(o=>opp(o)&&o.r<=S.round&&!S.sums.some(x=>x.id===o.id));
+ if(!cand.length){S.round++;go('round');return}
+ const sel=S.q.id&&byId(S.q.id);
+ $('qsb').innerHTML=`<h2 id="qs-t">잠깐, 경청 퀘스트</h2>
+ <p class="hint">${oppWord()} 하나를 골라 내 말로 요약하면 경청 배지를 받아요.</p>
+ <div class="picks" role="group" aria-label="요약할 의견">${cand.map(o=>`<button class="pick" data-a="pick" data-id="${o.id}" aria-pressed="${S.q.id===o.id}"><div class="row"><span class="stc st-${o.s}">${L[o.s]}</span>${tag(o.ev)}</div>${ph(S.q.id===o.id?o.t:cut(o.t,44))}</button>`).join('')}</div>
+ ${sel?`<label class="l" for="q-txt">내 말로 요약</label><textarea id="q-txt" placeholder="이 사람이 걱정하는 것은 … 그래서 … 라고 생각한다">${esc(S.q.txt)}</textarea>`:''}
+ <div class="two"><button class="ghost" data-a="skipq">건너뛰기</button><button class="primary" id="b-q" data-a="qok" ${qOk()?'':'disabled'}>요약 내기</button></div>
+ <p class="note">프로토타입에서는 원작성자 확인 없이 자동으로 인정돼요.</p>`;
+ $('qs').hidden=false;
+}
+const closeQ=()=>{$('qs').hidden=true};
+
+/* ===== ④ 결과 ===== */
+function vFinal(){
+ const n=S.mode==='new';
+ return (n?steps(3):'')+head('다시, 내 입장',`처음 입장은 ‘${L[S.first]}’였어요. 바꿔도, 그대로여도 괜찮아요.`,n?'s4':'')+
+ `<div class="choice" role="group" aria-label="지금 입장">${['pro','con','unk'].map(v=>`<button data-a="fin" data-v="${v}" aria-pressed="${S.fin===v}">${L[v]}</button>`).join('')}</div>
+ <button class="primary" id="b-fin" data-a="finok" ${S.fin?'':'disabled'}>결과 보기</button>`;
+}
+function vResult(){
+ const n=S.mode==='new',N=oppN(),r=readOpp(),ch=changed(),m=S.sums.length,st=statFull(S.mine);
+ return (n?steps(4):'')+head(n?'결과':'결과 · 일반 댓글창',n?'토론을 끝까지 마쳐서 토론 온도가 올랐어요.':'댓글을 다 읽은 뒤의 기록이에요.','')+
+ `<div class="flow"><div class="stb st-${S.first}"><small>처음</small><b>${L[S.first]}</b></div>${ARROW}<div class="stb st-${S.final}"><small>나중</small><b>${L[S.final]}</b></div></div>
+ <div class="bar"><div class="lab"><span>읽은(클릭한) ${oppWord()}</span><b>${r} / ${N}</b></div><div class="tr"><i style="width:${N?Math.round(r/N*100):0}%"></i></div></div>
+ ${n?`<div class="badges">
+  <div class="badge${m?'':' off'}">${B_LISTEN}<div><b>경청 배지${m?' ×'+m:' (없음)'}</b><span>${m?`${oppWord()}을 내 말로 정리했어요.`:'라운드 사이 경청 퀘스트에서 받을 수 있어요.'}</span></div></div>
+  <div class="badge${ch?'':' off'}">${B_TURN}<div><b>판단 수정 배지${ch?'':' (없음)'}</b><span>${ch?'새 근거를 보고 입장을 다시 정리했어요.':'입장을 지킨 것도 괜찮아요. 근거를 보고 고민한 과정이 중요해요.'}</span></div></div></div>
+ ${tempBox(S.temp??loadT())}
+ <ul class="ptab">${gains().map(([a,b,v])=>`<li class="${v?'':'z'}"><span>${a}<small>${b}</small></span><b>+${v.toFixed(1)}°</b></li>`).join('')}
+  <li class="t"><span>이번 토론</span><b>+${gainSum().toFixed(1)}°</b></li></ul>
+ <p class="note">토론 온도는 입장을 바꿨는지와 상관없이 올라가요. 글 길이, 받은 공감 수, 빨리 쓰기로는 오르지 않아요. 길게·많이·빨리 쓰거나 공감을 받으려는 경쟁이 되면 근거보다 목소리 큰 의견이 이기기 때문이에요.</p>
+ <div class="goal">상대를 이기는 게 아니라, 양쪽이 함께 동의할 수 있는 지점을 찾는 것</div>`:''}
+ ${recList()}
+ <div class="btns"><button class="primary" data-a="gohome">처음 화면으로</button></div>`;
+}
+
+const V={home:vHome,plain:vPlain,s1:vS1,s2:vS2,round:vRound,final:vFinal,result:vResult};
+const render=top=>{$('view').innerHTML=V[S.scr]();if(top)scrollTo(0,0)};
+const go=scr=>{S.scr=scr;render(true)};
+const upd=()=>{const set=(id,v)=>{const b=$(id);if(b)b.disabled=!v};set('b-s1',ok1());set('b-s2',ok2());set('b-q',qOk())};
+function hdr(){const b=$('homeb');b.classList.toggle('arm',arm);b.textContent=arm?'한 번 더 누르면 처음으로':'위험 소통 공론장'}
+
+/* ===== 정확도 팝업 ===== */
+$('scale').innerHTML=[1,2,3,4,5].map(n=>`<button data-a="acc" data-v="${n}" aria-pressed="false">${n}</button>`).join('');
+function openAcc(){S.d.acc=0;for(const b of $('scale').children)b.setAttribute('aria-pressed','false');$('b-acc').disabled=true;$('acc').hidden=false;$('scale').firstElementChild.focus()}
+const closeAcc=()=>{$('acc').hidden=true};
+
+/* ===== 이벤트 ===== */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a,v=b.dataset.v,id=b.dataset.id;
+ switch(a){
+ case 'home':
+  if(S.scr==='home')return;
+  if(S.scr==='result'||arm){arm=false;hdr();S=fresh();go('home');return}
+  arm=true;hdr();clearTimeout(armT);armT=setTimeout(()=>{arm=false;hdr()},3000);return;
+ case 'gohome':S=fresh();go('home');return;
+ case 'start':S=fresh();S.mode=b.dataset.m;go('s1');return;
+ case 'go':go(v);return;
+ case 'qt':{const p=$('qp'),o=p.hidden;p.hidden=!o;b.setAttribute('aria-expanded',o);return}
+ case 'st':S.first=v;press(b);upd();return;
+ case 's1ok':if(!ok1())return;go(S.mode==='new'?'s2':'plain');return;
+ case 'ev':S.d.ev=v;render();return;
+ case 'fd':S.d.fd=v;press(b);upd();return;
+ case 'play':if(ok2())openAcc();return;
+ case 'acc':S.d.acc=+v;press(b);$('b-acc').disabled=false;return;
+ case 'accx':closeAcc();return;
+ case 'accok':if(!S.d.acc)return;S.mine={...S.d,txt:S.d.txt.trim()};closeAcc();go('round');toast('의견을 냈어요');return;
+ case 'more':if(!S.read.includes(id))S.read.push(id);render();return;
+ case 'like':S.liked=S.liked.includes(id)?S.liked.filter(x=>x!==id):[...S.liked,id];render();return;
+ case 'endr':S.ended.push(S.round);render();toast('라운드 종료 · 공감 수 공개');return;
+ case 'next':S.q={id:'',txt:''};quest();return;
+ case 'pick':S.q.id=id;quest();$('q-txt')?.focus();return;
+ case 'skipq':closeQ();S.round++;go('round');return;
+ case 'qok':{if(!qOk())return;const o=byId(S.q.id);
+  S.sums.push({id:o.id,txt:S.q.txt.trim()});if(!S.read.includes(o.id))S.read.push(o.id);
+  closeQ();S.round++;go('round');toast(S.sums.length===1?'경청 배지를 받았어요':`경청 배지 ×${S.sums.length}`);return}
+ case 'fin':S.fin=v;press(b);$('b-fin').disabled=false;return;
+ case 'finok':
+  S.final=S.fin;
+  if(!S.saved){S.saved=true;const d=new Date();
+   if(S.mode==='new'){S.temp=Math.round((loadT()+gainSum())*10)/10;saveT(S.temp)}
+   saveRec({mode:S.mode,first:S.first,final:S.final,readOpp:readOpp(),oppN:oppN(),oppLabel:oppWord(),badges:S.sums.length+(changed()?1:0),gain:S.mode==='new'?gainSum():'',
+    time:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`})}
+  go('result');if(S.mode==='new')toast(`토론 온도 +${gainSum().toFixed(1)}° 올랐어요`);return;
+ case 'copyrec':{const rec=loadRec();
+  const txt=['모드\t처음 입장\t나중 입장\t읽은 반대 의견\t전체\t배지\t오른 온도\t시간',...rec.map(r=>[r.mode==='new'?'새 공론장':'일반 댓글창',L[r.first],L[r.final],r.readOpp,r.oppN,r.mode==='new'?r.badges:'-',r.mode==='new'&&r.gain!==undefined?'+'+r.gain+'°':'-',r.time].join('\t'))].join('\n');
+  if(!navigator.clipboard){toast('이 화면에서는 복사가 막혀 있어요');return}
+  navigator.clipboard.writeText(txt).then(()=>toast('표 형태로 복사했어요 · 스프레드시트에 붙여 넣기'),()=>toast('이 화면에서는 복사가 막혀 있어요'));return}
+ case 'clrrec':
+  if(b.dataset.arm){try{localStorage.removeItem(RKEY);localStorage.removeItem(TKEY)}catch(e){}render();toast('기록과 토론 온도를 초기화했어요')}
+  else{b.dataset.arm='1';b.textContent='한 번 더 누르면 지워져요'}return;
+ }
+});
+document.addEventListener('input',e=>{
+ const t=e.target,map={'d-txt':'txt','d-when':'when','d-where':'where','d-cmp':'cmp'};
+ if(t.id==='start')S.start=t.value;
+ else if(map[t.id])S.d[map[t.id]]=t.value;
+ else if(t.id==='q-txt')S.q.txt=t.value;
+ upd();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('acc').hidden)closeAcc()}});
+$('acc').addEventListener('click',e=>{if(e.target===$('acc'))closeAcc()});
+
+window.claude?.hot?.snapshot?.(()=>S);
+const boot=d=>{if(d&&d.scr&&V[d.scr]&&d.d)S=Object.assign(fresh(),d);render()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
